@@ -1,0 +1,232 @@
+<section class="admin-section">
+    <div class="section-header">
+        <i class="fas fa-user-shield"></i>
+        <h2>Admin Dashboard</h2>
+        <p>Manage donors, receivers, volunteers, and monitor all donations</p>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card admin-stat">
+            <div class="stat-icon total">
+                <i class="fas fa-donate"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= stats.total %></h3>
+                <p>Total Donations</p>
+            </div>
+        </div>
+        <div class="stat-card admin-stat">
+            <div class="stat-icon available">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= stats.available %></h3>
+                <p>Available</p>
+            </div>
+        </div>
+        <div class="stat-card admin-stat">
+            <div class="stat-icon claimed">
+                <i class="fas fa-hand-holding-heart"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= stats.claimed %></h3>
+                <p>Claimed</p>
+            </div>
+        </div>
+        <div class="stat-card admin-stat">
+            <div class="stat-icon delivering">
+                <i class="fas fa-shipping-fast"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= donations.filter(d => d.status === 'In Delivery').length %></h3>
+                <p>In Delivery</p>
+            </div>
+        </div>
+        <div class="stat-card admin-stat">
+            <div class="stat-icon delivered">
+                <i class="fas fa-check-double"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= donations.filter(d => d.status === 'Delivered').length %></h3>
+                <p>Delivered</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Donations Table -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3><i class="fas fa-list"></i> All Donations</h3>
+        </div>
+        
+        <% if (donations.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <h3>No Donations Found</h3>
+                <p>There are no donations in the system yet.</p>
+            </div>
+        <% } else { %>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Donor</th>
+                            <th>Food</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Location</th>
+                            <th>Expiry</th>
+                            <th>Status</th>
+                            <th>Receiver</th>
+                            <th>Volunteer</th>
+                            <th>Rating</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% donations.forEach((donation, index) => { 
+                            const now = new Date();
+                            const expiry = new Date(donation.expiryDate);
+                            const hoursLeft = Math.floor((expiry - now) / (1000 * 60 * 60));
+                            let expiryClass = '';
+                            if (hoursLeft < 0) expiryClass = 'expired';
+                            else if (hoursLeft < 24) expiryClass = 'urgent';
+                        %>
+                            <tr id="donation-<%= donation._id %>">
+                                <td><%= index + 1 %></td>
+                                <td><%= donation.donorName %></td>
+                                <td>
+                                    <strong><%= donation.foodName %></strong>
+                                    <% if (donation.images && donation.images.length > 0) { %>
+                                        <i class="fas fa-image" title="Has images"></i>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <span class="badge badge-<%= donation.foodType === 'Veg' ? 'veg' : 'nonveg' %>">
+                                        <%= donation.foodType %>
+                                    </span>
+                                </td>
+                                <td><%= donation.quantity %></td>
+                                <td><%= donation.location %></td>
+                                <td class="<%= expiryClass %>">
+                                    <%= expiry.toLocaleDateString() %>
+                                    <% if (hoursLeft < 0) { %>
+                                        <span class="expiry-badge expired">Expired</span>
+                                    <% } else if (hoursLeft < 24) { %>
+                                        <span class="expiry-badge urgent"><%= hoursLeft %>h left</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-<%= donation.status.toLowerCase().replace(' ', '-') %>" 
+                                          onclick="toggleStatus('<%= donation._id %>', '<%= donation.status %>')"
+                                          style="cursor: pointer;">
+                                        <%= donation.status %>
+                                    </span>
+                                </td>
+                                <td>
+                                    <% if (donation.receiverName) { %>
+                                        <%= donation.receiverName %>
+                                    <% } else { %>
+                                        <span class="text-muted">-</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <% if (donation.volunteerName) { %>
+                                        <%= donation.volunteerName %>
+                                    <% } else { %>
+                                        <span class="text-muted">-</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <% if (donation.averageRating > 0) { %>
+                                        <span class="rating-display">
+                                            <i class="fas fa-star"></i> <%= donation.averageRating.toFixed(1) %>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="text-muted">-</span>
+                                    <% } %>
+                                </td>
+                                <td><%= new Date(donation.createdAt).toLocaleDateString() %></td>
+                                <td>
+                                    <button class="btn-action btn-delete" onclick="deleteDonation('<%= donation._id %>')">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+    </div>
+</section>
+
+<script>
+    async function deleteDonation(id) {
+        if (!confirm('Are you sure you want to delete this donation?')) return;
+
+        try {
+            const response = await fetch(`/admin/donation/${id}`, {
+                method: 'DELETE'
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                document.getElementById(`donation-${id}`).remove();
+                showNotification('Donation deleted successfully', 'success');
+            } else {
+                showNotification('Failed to delete donation', 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('An error occurred', 'error');
+        }
+    }
+
+    async function toggleStatus(id, currentStatus) {
+        const statuses = ['Available', 'Claimed', 'In Delivery', 'Delivered'];
+        const currentIndex = statuses.indexOf(currentStatus);
+        const newStatus = statuses[(currentIndex + 1) % statuses.length];
+        
+        try {
+            const response = await fetch(`/admin/donation/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: newStatus })
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                location.reload();
+            } else {
+                showNotification('Failed to update status', 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showNotification('An error occurred', 'error');
+        }
+    }
+
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.innerHTML = `
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+            ${message}
+        `;
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.classList.add('show');
+        }, 100);
+        
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => notification.remove(), 300);
+        }, 3000);
+    }
+</script>
+

@@ -1,0 +1,200 @@
+<section class="volunteer-section">
+    <div class="section-header">
+        <i class="fas fa-hands-helping"></i>
+        <h2>Volunteer Delivery Dashboard</h2>
+        <p>Help deliver food from donors to receivers</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
+            <%= error %>
+        </div>
+    <% } %>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card volunteer-stat">
+            <div class="stat-icon pending">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= donations.filter(d => d.status === 'Claimed').length %></h3>
+                <p>Pending Pickup</p>
+            </div>
+        </div>
+        <div class="stat-card volunteer-stat">
+            <div class="stat-icon delivering">
+                <i class="fas fa-shipping-fast"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= donations.filter(d => d.status === 'In Delivery').length %></h3>
+                <p>In Delivery</p>
+            </div>
+        </div>
+        <div class="stat-card volunteer-stat">
+            <div class="stat-icon delivered">
+                <i class="fas fa-check-double"></i>
+            </div>
+            <div class="stat-info">
+                <h3><%= donations.filter(d => d.status === 'Delivered').length %></h3>
+                <p>Delivered</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Deliveries -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3><i class="fas fa-list"></i> Available Deliveries</h3>
+        </div>
+        
+        <% const pendingDeliveries = donations.filter(d => d.status === 'Claimed'); %>
+        <% if (pendingDeliveries.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-smile-beam"></i>
+                <h3>No Pending Deliveries</h3>
+                <p>All claimed donations are currently being delivered!</p>
+            </div>
+        <% } else { %>
+            <div class="deliveries-grid">
+                <% pendingDeliveries.forEach(donation => { %>
+                    <div class="delivery-card">
+                        <div class="delivery-header">
+                            <span class="badge badge-<%= donation.foodType === 'Veg' ? 'veg' : 'nonveg' %>">
+                                <%= donation.foodType %>
+                            </span>
+                            <span class="status-badge status-pending">Pending Pickup</span>
+                        </div>
+                        <div class="delivery-body">
+                            <h4><%= donation.foodName %></h4>
+                            <div class="delivery-details">
+                                <div class="detail-item">
+                                    <i class="fas fa-user"></i>
+                                    <span><strong>Donor:</strong> <%= donation.donorName %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span><strong>Pickup:</strong> <%= donation.location %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-user-check"></i>
+                                    <span><strong>Receiver:</strong> <%= donation.receiverName %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-weight-hanging"></i>
+                                    <span><%= donation.quantity %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-calendar-alt"></i>
+                                    <span><strong>Claimed:</strong> <%= new Date(donation.createdAt).toLocaleDateString() %></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="delivery-footer">
+                            <button class="btn btn-accept" onclick="openVolunteerModal('<%= donation._id %>')">
+                                <i class="fas fa-hand-holding-heart"></i> Accept Delivery
+                            </button>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        <% } %>
+    </div>
+
+    <!-- Active Deliveries -->
+    <% const activeDeliveries = donations.filter(d => d.status === 'In Delivery'); %>
+    <% if (activeDeliveries.length > 0) { %>
+        <div class="table-container mt-4">
+            <div class="table-header">
+                <h3><i class="fas fa-shipping-fast"></i> Active Deliveries</h3>
+            </div>
+            <div class="deliveries-grid">
+                <% activeDeliveries.forEach(donation => { %>
+                    <div class="delivery-card active">
+                        <div class="delivery-header">
+                            <span class="badge badge-<%= donation.foodType === 'Veg' ? 'veg' : 'nonveg' %>">
+                                <%= donation.foodType %>
+                            </span>
+                            <span class="status-badge status-delivery">In Delivery</span>
+                        </div>
+                        <div class="delivery-body">
+                            <h4><%= donation.foodName %></h4>
+                            <div class="delivery-details">
+                                <div class="detail-item">
+                                    <i class="fas fa-user"></i>
+                                    <span><strong>Donor:</strong> <%= donation.donorName %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span><strong>Pickup:</strong> <%= donation.location %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-user-check"></i>
+                                    <span><strong>Receiver:</strong> <%= donation.receiverName %></span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-hands-helping"></i>
+                                    <span><strong>Volunteer:</strong> <%= donation.volunteerName %></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="delivery-footer">
+                            <form action="/volunteer/deliver/<%= donation._id %>" method="POST">
+                                <button type="submit" class="btn btn-deliver">
+                                    <i class="fas fa-check-double"></i> Mark as Delivered
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+    <% } %>
+</section>
+
+<!-- Volunteer Modal -->
+<div id="volunteerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-hand-holding-heart"></i> Accept Delivery</h3>
+            <button class="close-btn" onclick="closeVolunteerModal()">&times;</button>
+        </div>
+        <form id="volunteerForm" method="POST">
+            <div class="form-group">
+                <label for="volunteerName">
+                    <i class="fas fa-user"></i> Your Name
+                </label>
+                <input type="text" id="volunteerName" name="volunteerName" placeholder="Enter your name" required>
+            </div>
+            <div class="form-group">
+                <label for="volunteerContact">
+                    <i class="fas fa-phone"></i> Contact Number
+                </label>
+                <input type="tel" id="volunteerContact" name="volunteerContact" placeholder="Enter your contact number" required>
+            </div>
+            <button type="submit" class="btn btn-submit">
+                <i class="fas fa-check"></i> Accept Delivery
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openVolunteerModal(donationId) {
+        document.getElementById('volunteerForm').action = `/volunteer/accept/${donationId}`;
+        document.getElementById('volunteerModal').style.display = 'flex';
+    }
+
+    function closeVolunteerModal() {
+        document.getElementById('volunteerModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('volunteerModal');
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+    }
+</script>
+

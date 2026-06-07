@@ -1,0 +1,131 @@
+<section class="impact-section">
+    <div class="section-header">
+        <i class="fas fa-chart-line"></i>
+        <h2>Impact Dashboard</h2>
+        <p>See how our community is making a difference</p>
+    </div>
+
+    <!-- Main Stats -->
+    <div class="impact-stats-grid">
+        <div class="impact-card total">
+            <div class="impact-icon">
+                <i class="fas fa-donate"></i>
+            </div>
+            <div class="impact-info">
+                <h3><%= stats.totalDonations || 0 %></h3>
+                <p>Total Donations</p>
+            </div>
+        </div>
+        <div class="impact-card meals">
+            <div class="impact-icon">
+                <i class="fas fa-utensils"></i>
+            </div>
+            <div class="impact-info">
+                <h3><%= stats.mealsProvided || 0 %></h3>
+                <p>Meals Delivered</p>
+            </div>
+        </div>
+        <div class="impact-card carbon">
+            <div class="impact-icon">
+                <i class="fas fa-leaf"></i>
+            </div>
+            <div class="impact-info">
+                <h3><%= stats.totalCarbonSaved || 0 %> kg</h3>
+                <p>CO₂ Saved</p>
+            </div>
+        </div>
+        <div class="impact-card delivered">
+            <div class="impact-icon">
+                <i class="fas fa-check-double"></i>
+            </div>
+            <div class="impact-info">
+                <h3><%= stats.totalDelivered || 0 %></h3>
+                <p>Delivered</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-pie"></i> Food Distribution</h3>
+            <div class="food-distribution">
+                <div class="distribution-item">
+                    <div class="distribution-bar">
+                        <div class="bar veg-bar" style="width: <%= foodDistribution.veg + foodDistribution.nonVeg > 0 ? (foodDistribution.veg / (foodDistribution.veg + foodDistribution.nonVeg) * 100) : 0 %>%">
+                            <span><%= foodDistribution.veg %></span>
+                        </div>
+                    </div>
+                    <span class="distribution-label"><i class="fas fa-seedling"></i> Vegetarian</span>
+                </div>
+                <div class="distribution-item">
+                    <div class="distribution-bar">
+                        <div class="bar nonveg-bar" style="width: <%= foodDistribution.veg + foodDistribution.nonVeg > 0 ? (foodDistribution.nonVeg / (foodDistribution.veg + foodDistribution.nonVeg) * 100) : 0 %>%">
+                            <span><%= foodDistribution.nonVeg %></span>
+                        </div>
+                    </div>
+                    <span class="distribution-label"><i class="fas fa-drumstick-bite"></i> Non-Vegetarian</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3><i class="fas fa-trophy"></i> Top Donors</h3>
+            <% if (topDonors.length === 0) { %>
+                <div class="empty-state small">
+                    <p>No donors yet. Be the first!</p>
+                </div>
+            <% } else { %>
+                <div class="top-donors-list">
+                    <% topDonors.forEach((donor, index) => { %>
+                        <div class="donor-rank-item">
+                            <div class="rank-number"><%= index + 1 %></div>
+                            <div class="donor-info">
+                                <span class="donor-name"><%= donor.name %></span>
+                                <span class="donor-stats"><%= donor.donations %> donations, <%= donor.delivered %> delivered</span>
+                            </div>
+                            <div class="donor-rating">
+                                <% if (donor.averageRating > 0) { %>
+                                    <i class="fas fa-star"></i> <%= donor.averageRating %>
+                                <% } else { %>
+                                    <span class="no-rating">No ratings</span>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            <% } %>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="table-container">
+        <div class="table-header">
+            <h3><i class="fas fa-history"></i> Recent Activity</h3>
+        </div>
+        <% if (recentDonations.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <h3>No Activity Yet</h3>
+                <p>Start donating or claiming food to see activity here!</p>
+            </div>
+        <% } else { %>
+            <div class="activity-timeline">
+                <% recentDonations.forEach(donation => { %>
+                    <div class="timeline-item">
+                        <div class="timeline-icon">
+                            <i class="fas fa-<%= donation.status === 'Delivered' ? 'check-circle' : (donation.status === 'In Delivery' ? 'shipping-fast' : (donation.status === 'Claimed' ? 'hand-holding-heart' : 'donate')) %>"></i>
+                        </div>
+                        <div class="timeline-content">
+                            <h4><%= donation.foodName %></h4>
+                            <p>by <strong><%= donation.donorName %></strong> - <%= donation.quantity %></p>
+                            <span class="timeline-status status-<%= donation.status.toLowerCase().replace(' ', '-') %>"><%= donation.status %></span>
+                            <span class="timeline-date"><%= new Date(donation.createdAt).toLocaleDateString() %></span>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        <% } %>
+    </div>
+</section>
+

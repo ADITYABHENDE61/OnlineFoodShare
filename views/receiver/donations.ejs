@@ -1,0 +1,386 @@
+<section class="receiver-section">
+    <div class="section-header">
+        <i class="fas fa-utensils"></i>
+        <h2>Available Food Donations</h2>
+        <p>Browse and claim available food donations in your area</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
+            <%= error %>
+        </div>
+    <% } %>
+
+    <!-- Search and Filter -->
+    <div class="filter-container">
+        <a href="/requests/new" class="btn btn-primary" style="padding: 0.8rem 1.5rem; font-size: 0.95rem;">
+            <i class="fas fa-clipboard-list"></i> Post a Request
+        </a>
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search by food name, donor, or location..." onkeyup="filterDonations()">
+        </div>
+        <div class="filter-options">
+            <select id="typeFilter" onchange="filterDonations()">
+                <option value="">All Types</option>
+                <option value="Veg">Vegetarian</option>
+                <option value="Non-Veg">Non-Vegetarian</option>
+            </select>
+            <select id="sortFilter" onchange="filterDonations()">
+                <option value="newest">Newest First</option>
+                <option value="expiry">Expiring Soon</option>
+                <option value="oldest">Oldest First</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- View Toggle -->
+    <div class="view-toggle">
+        <button class="view-btn active" id="listViewBtn" onclick="showListView()">
+            <i class="fas fa-th-large"></i> List View
+        </button>
+        <button class="view-btn" id="mapViewBtn" onclick="showMapView()">
+            <i class="fas fa-map-marked-alt"></i> Map View
+        </button>
+    </div>
+
+    <!-- Map View -->
+    <div id="mapView" class="map-view-container" style="display:none;">
+        <div id="donationMap" style="height:500px; border-radius:20px;"></div>
+    </div>
+
+    <% if (donations.length === 0) { %>
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h3>No Donations Available</h3>
+            <p>There are currently no food donations available. Check back later or consider donating!</p>
+            <a href="/donor" class="btn btn-primary">
+                <i class="fas fa-hand-holding-medical"></i> Become a Donor
+            </a>
+        </div>
+    <% } else { %>
+        <div class="donations-grid" id="donationsGrid">
+            <% donations.forEach(donation => { 
+                const now = new Date();
+                const expiry = new Date(donation.expiryDate);
+                const hoursLeft = Math.floor((expiry - now) / (1000 * 60 * 60));
+                let urgencyClass = '';
+                let urgencyText = '';
+                if (hoursLeft < 0) {
+                    urgencyClass = 'expired';
+                    urgencyText = 'Expired';
+                } else if (hoursLeft < 24) {
+                    urgencyClass = 'urgent';
+                    urgencyText = 'Expires in ' + hoursLeft + ' hours';
+                } else if (hoursLeft < 72) {
+                    urgencyClass = 'warning';
+                    urgencyText = 'Expires in ' + Math.floor(hoursLeft / 24) + ' days';
+                } else {
+                    urgencyText = 'Expires on ' + expiry.toLocaleDateString();
+                }
+            %>
+                <div class="donation-card <%= donation.status === 'Claimed' ? 'claimed' : '' %> <%= urgencyClass %>" 
+                     data-food="<%= donation.foodName.toLowerCase() %>"
+                     data-donor="<%= donation.donorName.toLowerCase() %>"
+                     data-location="<%= donation.location.toLowerCase() %>"
+                     data-type="<%= donation.foodType %>">
+                    
+                    <% if (donation.images && donation.images.length > 0) { %>
+                        <div class="card-image">
+                            <img src="<%= donation.images[0] %>" alt="<%= donation.foodName %>">
+                            <% if (donation.images.length > 1) { %>
+                                <span class="image-count"><i class="fas fa-images"></i> <%= donation.images.length %></span>
+                            <% } %>
+                        </div>
+                    <% } %>
+
+                    <div class="card-header">
+                        <div class="food-icon">
+                            <i class="fas fa-<%= donation.foodType === 'Veg' ? 'seedling' : 'drumstick-bite' %>"></i>
+                        </div>
+                        <span class="badge badge-<%= donation.foodType === 'Veg' ? 'veg' : 'nonveg' %>">
+                            <%= donation.foodType %>
+                        </span>
+                        <span class="status-badge status-<%= donation.status.toLowerCase().replace(' ', '-') %>">
+                            <%= donation.status %>
+                        </span>
+                    </div>
+                    
+                    <div class="card-body">
+                        <h3 class="food-name"><%= donation.foodName %></h3>
+                        
+                        <% if (urgencyClass) { %>
+                            <div class="urgency-badge <%= urgencyClass %>">
+                                <i class="fas fa-<%= urgencyClass === 'expired' ? 'times-circle' : 'clock' %>"></i>
+                                <%= urgencyText %>
+                            </div>
+                        <% } else { %>
+                            <div class="expiry-info">
+                                <i class="fas fa-calendar-alt"></i> <%= urgencyText %>
+                            </div>
+                        <% } %>
+
+                        <div class="card-details">
+                            <div class="detail-item">
+                                <i class="fas fa-user"></i>
+                                <span><%= donation.donorName %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-weight-hanging"></i>
+                                <span><%= donation.quantity %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span><%= donation.location %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-clock"></i>
+                                <span><%= new Date(donation.createdAt).toLocaleDateString() %></span>
+                            </div>
+                            <% if (donation.averageRating > 0) { %>
+                                <div class="detail-item rating">
+                                    <i class="fas fa-star"></i>
+                                    <span><%= donation.averageRating.toFixed(1) %> / 5</span>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (donation.status === 'Available') { %>
+                        <div class="card-footer">
+                            <button class="btn btn-claim" onclick="openClaimModal('<%= donation._id %>')">
+                                <i class="fas fa-hand-holding-heart"></i> Claim Donation
+                            </button>
+                        </div>
+                    <% } else if (donation.status === 'Delivered' && !donation.ratings.find(r => r.receiverName === 'currentUser')) { %>
+                        <div class="card-footer">
+                            <button class="btn btn-rate" onclick="openRateModal('<%= donation._id %>')">
+                                <i class="fas fa-star"></i> Rate Donor
+                            </button>
+                        </div>
+                    <% } else { %>
+                        <div class="card-footer claimed-info">
+                            <div class="detail-item">
+                                <i class="fas fa-user-check"></i>
+                                <span>Claimed by: <%= donation.receiverName || 'Anonymous' %></span>
+                            </div>
+                            <% if (donation.volunteerName) { %>
+                                <div class="detail-item">
+                                    <i class="fas fa-hands-helping"></i>
+                                    <span>Volunteer: <%= donation.volunteerName %></span>
+                                </div>
+                            <% } %>
+                        </div>
+                    <% } %>
+                </div>
+            <% }) %>
+        </div>
+    <% } %>
+</section>
+
+<!-- Claim Modal -->
+<div id="claimModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-hand-holding-heart"></i> Claim Donation</h3>
+            <button class="close-btn" onclick="closeClaimModal()">&times;</button>
+        </div>
+        <form id="claimForm" method="POST">
+            <div class="form-group">
+                <label for="receiverName">
+                    <i class="fas fa-user"></i> Your Name
+                </label>
+                <input type="text" id="receiverName" name="receiverName" placeholder="Enter your name" required>
+            </div>
+            <div class="form-group">
+                <label for="receiverContact">
+                    <i class="fas fa-phone"></i> Contact Number
+                </label>
+                <input type="tel" id="receiverContact" name="receiverContact" placeholder="Enter your contact number" required>
+            </div>
+            <button type="submit" class="btn btn-submit">
+                <i class="fas fa-check"></i> Confirm Claim
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Rate Modal -->
+<div id="rateModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-star"></i> Rate Donor</h3>
+            <button class="close-btn" onclick="closeRateModal()">&times;</button>
+        </div>
+        <form id="rateForm" method="POST">
+            <div class="form-group">
+                <label>Your Rating</label>
+                <div class="star-rating">
+                    <input type="radio" id="star5" name="rating" value="5" required><label for="star5"><i class="fas fa-star"></i></label>
+                    <input type="radio" id="star4" name="rating" value="4"><label for="star4"><i class="fas fa-star"></i></label>
+                    <input type="radio" id="star3" name="rating" value="3"><label for="star3"><i class="fas fa-star"></i></label>
+                    <input type="radio" id="star2" name="rating" value="2"><label for="star2"><i class="fas fa-star"></i></label>
+                    <input type="radio" id="star1" name="rating" value="1"><label for="star1"><i class="fas fa-star"></i></label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="review">Review (Optional)</label>
+                <textarea id="review" name="review" rows="3" placeholder="Share your experience..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-submit">
+                <i class="fas fa-paper-plane"></i> Submit Rating
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openClaimModal(donationId) {
+        document.getElementById('claimForm').action = `/receiver/claim/${donationId}`;
+        document.getElementById('claimModal').style.display = 'flex';
+    }
+
+    function closeClaimModal() {
+        document.getElementById('claimModal').style.display = 'none';
+    }
+
+    function openRateModal(donationId) {
+        document.getElementById('rateForm').action = `/receiver/rate/${donationId}`;
+        document.getElementById('rateModal').style.display = 'flex';
+    }
+
+    function closeRateModal() {
+        document.getElementById('rateModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        const claimModal = document.getElementById('claimModal');
+        const rateModal = document.getElementById('rateModal');
+        if (event.target === claimModal) {
+            claimModal.style.display = 'none';
+        }
+        if (event.target === rateModal) {
+            rateModal.style.display = 'none';
+        }
+    }
+
+    let map = null;
+    let markers = [];
+
+    function showListView() {
+        document.getElementById('donationsGrid').style.display = 'grid';
+        document.getElementById('mapView').style.display = 'none';
+        document.getElementById('listViewBtn').classList.add('active');
+        document.getElementById('mapViewBtn').classList.remove('active');
+    }
+
+    function showMapView() {
+        document.getElementById('donationsGrid').style.display = 'none';
+        document.getElementById('mapView').style.display = 'block';
+        document.getElementById('mapViewBtn').classList.add('active');
+        document.getElementById('listViewBtn').classList.remove('active');
+        
+        if (!map) {
+            initMap();
+        }
+    }
+
+    function initMap() {
+        map = L.map('donationMap').setView([20.5937, 78.9629], 5); // India center
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        const rawDonations = <%- JSON.stringify(donations) %>;
+        const donations = rawDonations.map(function(d) {
+            return {
+                id: d._id,
+                foodName: d.foodName,
+                donorName: d.donorName,
+                quantity: d.quantity,
+                location: d.location,
+                district: d.district,
+                latitude: d.latitude,
+                longitude: d.longitude,
+                status: d.status,
+                foodType: d.foodType
+            };
+        });
+
+        donations.forEach(d => {
+            if (d.status === 'Available') {
+                let lat, lng;
+                
+                if (d.latitude && d.longitude) {
+                    // Use real geocoded district coordinates
+                    lat = d.latitude;
+                    lng = d.longitude;
+                } else {
+                    // Fallback: approximate by district name or skip
+                    console.warn('No coordinates for donation:', d.id);
+                    return; // Skip markers without coordinates
+                }
+                
+                const marker = L.marker([lat, lng]).addTo(map);
+                marker.bindPopup(`
+                    <div style="min-width:200px;">
+                        <h4 style="margin:0 0 8px;color:#667eea;">${d.foodName}</h4>
+                        <p style="margin:4px 0;"><strong>Donor:</strong> ${d.donorName}</p>
+                        <p style="margin:4px 0;"><strong>Qty:</strong> ${d.quantity}</p>
+                        <p style="margin:4px 0;"><strong>District:</strong> ${d.district || d.location}</p>
+                        <a href="/receiver" style="display:inline-block;margin-top:8px;padding:6px 12px;background:#667eea;color:white;border-radius:6px;text-decoration:none;font-size:0.85rem;">View Details</a>
+                    </div>
+                `);
+                markers.push(marker);
+            }
+        });
+
+        if (markers.length > 0) {
+            const group = new L.featureGroup(markers);
+            map.fitBounds(group.getBounds().pad(0.2));
+        }
+    }
+
+    function filterDonations() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const typeFilter = document.getElementById('typeFilter').value;
+        const sortFilter = document.getElementById('sortFilter').value;
+        const cards = document.querySelectorAll('.donation-card');
+        
+        cards.forEach(card => {
+            const food = card.getAttribute('data-food');
+            const donor = card.getAttribute('data-donor');
+            const location = card.getAttribute('data-location');
+            const type = card.getAttribute('data-type');
+            
+            const matchesSearch = !searchTerm || food.includes(searchTerm) || donor.includes(searchTerm) || location.includes(searchTerm);
+            const matchesType = !typeFilter || type === typeFilter;
+            
+            if (matchesSearch && matchesType) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        // Sort visible cards
+        const grid = document.getElementById('donationsGrid');
+        const visibleCards = Array.from(cards).filter(card => card.style.display !== 'none');
+        
+        visibleCards.sort((a, b) => {
+            if (sortFilter === 'expiry') {
+                const aExpiry = new Date(a.querySelector('.expiry-info, .urgency-badge').textContent.replace('Expires on ', '').replace('Expires in ', ''));
+                const bExpiry = new Date(b.querySelector('.expiry-info, .urgency-badge').textContent.replace('Expires on ', '').replace('Expires in ', ''));
+                return aExpiry - bExpiry;
+            } else if (sortFilter === 'oldest') {
+                return new Date(a.querySelector('.detail-item:last-child span').textContent) - new Date(b.querySelector('.detail-item:last-child span').textContent);
+            }
+            return 0; // newest is default order
+        });
+        
+        visibleCards.forEach(card => grid.appendChild(card));
+    }
+</script>
+

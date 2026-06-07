@@ -1,0 +1,157 @@
+<section class="form-section">
+    <div class="form-container">
+        <div class="form-header">
+            <i class="fas fa-hand-holding-medical"></i>
+            <h2>Donate Food</h2>
+            <p>Fill in the details below to share your surplus food with those in need</p>
+        </div>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="alert alert-error">
+                <i class="fas fa-exclamation-circle"></i>
+                <%= error %>
+            </div>
+        <% } %>
+
+        <form action="/donor" method="POST" enctype="multipart/form-data" class="donation-form" id="donationForm">
+            <div class="form-group">
+                <label for="donorName">
+                    <i class="fas fa-user"></i> Your Name
+                </label>
+                <input type="text" id="donorName" name="donorName" 
+                    value="<%= typeof formData !== 'undefined' ? formData.donorName : '' %>"
+                    placeholder="Enter your full name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="foodName">
+                    <i class="fas fa-pizza-slice"></i> Food Item
+                </label>
+                <input type="text" id="foodName" name="foodName" 
+                    value="<%= typeof formData !== 'undefined' ? formData.foodName : '' %>"
+                    placeholder="What food do you want to donate?" required>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <i class="fas fa-leaf"></i> Food Type
+                </label>
+                <div class="radio-group">
+                    <label class="radio-label">
+                        <input type="radio" name="foodType" value="Veg" 
+                            <%= (typeof formData !== 'undefined' && formData.foodType === 'Veg') || typeof formData === 'undefined' ? 'checked' : '' %> required>
+                        <span class="radio-custom veg">
+                            <i class="fas fa-seedling"></i> Vegetarian
+                        </span>
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="foodType" value="Non-Veg"
+                            <%= typeof formData !== 'undefined' && formData.foodType === 'Non-Veg' ? 'checked' : '' %>>
+                        <span class="radio-custom non-veg">
+                            <i class="fas fa-drumstick-bite"></i> Non-Vegetarian
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="quantity">
+                    <i class="fas fa-weight-hanging"></i> Quantity
+                </label>
+                <input type="text" id="quantity" name="quantity" 
+                    value="<%= typeof formData !== 'undefined' ? formData.quantity : '' %>"
+                    placeholder="e.g., 5 kg, 10 meals, 3 boxes" required>
+            </div>
+
+            <div class="form-group">
+                <label for="location">
+                    <i class="fas fa-map-marker-alt"></i> Location
+                </label>
+                <input type="text" id="location" name="location" 
+                    value="<%= typeof formData !== 'undefined' ? formData.location : '' %>"
+                    placeholder="Enter pickup location" required>
+                <small id="districtDisplay" class="district-hint" style="display:none;color:#667eea;margin-top:4px;">
+                    <i class="fas fa-check-circle"></i> Detected District: <strong id="districtName"></strong>
+                </small>
+            </div>
+
+            <!-- Hidden fields for geocoded data -->
+            <input type="hidden" id="district" name="district" value="<%= typeof formData !== 'undefined' ? formData.district : '' %>">
+            <input type="hidden" id="latitude" name="latitude" value="<%= typeof formData !== 'undefined' ? formData.latitude : '' %>">
+            <input type="hidden" id="longitude" name="longitude" value="<%= typeof formData !== 'undefined' ? formData.longitude : '' %>">
+
+            <div class="form-group">
+                <label for="expiryDate">
+                    <i class="fas fa-calendar-alt"></i> Expiry Date
+                </label>
+                <input type="datetime-local" id="expiryDate" name="expiryDate" 
+                    value="<%= typeof formData !== 'undefined' ? formData.expiryDate : '' %>"
+                    required>
+            </div>
+
+            <div class="form-group">
+                <label for="foodImages">
+                    <i class="fas fa-camera"></i> Food Photos (Optional, max 5)
+                </label>
+                <input type="file" id="foodImages" name="foodImages" accept="image/*" multiple class="file-input">
+                <small class="file-hint">Upload photos of the food you're donating</small>
+            </div>
+
+            <button type="submit" class="btn btn-submit">
+                <i class="fas fa-paper-plane"></i> Submit Donation
+            </button>
+        </form>
+    </div>
+</section>
+
+<script>
+    (function() {
+        const locationInput = document.getElementById('location');
+        const districtInput = document.getElementById('district');
+        const latInput = document.getElementById('latitude');
+        const lngInput = document.getElementById('longitude');
+        const districtDisplay = document.getElementById('districtDisplay');
+        const districtName = document.getElementById('districtName');
+
+        let debounceTimer;
+
+        locationInput.addEventListener('blur', function() {
+            const query = locationInput.value.trim();
+            if (!query) return;
+
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data && data.length > 0) {
+                            const result = data[0];
+                            const lat = parseFloat(result.lat);
+                            const lon = parseFloat(result.lon);
+
+                            // Try to extract district from display_name or address
+                            let district = '';
+                            if (result.display_name) {
+                                const parts = result.display_name.split(',').map(p => p.trim());
+                                // Usually district/county is one of the earlier parts after the city
+                                district = parts[1] || parts[2] || parts[0] || '';
+                            }
+
+                            latInput.value = lat;
+                            lngInput.value = lon;
+                            districtInput.value = district;
+
+                            if (district) {
+                                districtName.textContent = district;
+                                districtDisplay.style.display = 'block';
+                            }
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Geocoding error:', err);
+                    });
+            }, 500);
+        });
+    })();
+</script>
+

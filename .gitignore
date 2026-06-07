@@ -1,0 +1,22 @@
+# dependencies
+node_modules/
+
+# MongoDB / database files
+/data/
+*.bson
+*.wt
+WiredTiger*
+_journal/
+
+# env vars
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+

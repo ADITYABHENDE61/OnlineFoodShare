@@ -1,0 +1,163 @@
+<section class="receiver-section">
+    <div class="section-header">
+        <i class="fas fa-clipboard-list"></i>
+        <h2>Food Request Board</h2>
+        <p>Community members who need food. Donors can fulfill these requests!</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-error">
+            <i class="fas fa-exclamation-circle"></i>
+            <%= error %>
+        </div>
+    <% } %>
+
+    <div class="filter-container">
+        <a href="/requests/new" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Post a Request
+        </a>
+        <div class="filter-options">
+            <select id="statusFilter" onchange="filterRequests()">
+                <option value="">All Status</option>
+                <option value="Open">Open</option>
+                <option value="Fulfilled">Fulfilled</option>
+            </select>
+            <select id="urgencyFilter" onchange="filterRequests()">
+                <option value="">All Urgency</option>
+                <option value="Normal">Normal</option>
+                <option value="Urgent">Urgent</option>
+                <option value="Critical">Critical</option>
+            </select>
+        </div>
+    </div>
+
+    <% if (requests.length === 0) { %>
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h3>No Requests Yet</h3>
+            <p>Be the first to post a food request or check available donations!</p>
+            <a href="/receiver" class="btn btn-primary">
+                <i class="fas fa-list"></i> Browse Donations
+            </a>
+        </div>
+    <% } else { %>
+        <div class="requests-grid" id="requestsGrid">
+            <% requests.forEach(request => { %>
+                <div class="request-card <%= request.status.toLowerCase() %>"
+                     data-status="<%= request.status %>"
+                     data-urgency="<%= request.urgency %>">
+                    
+                    <div class="request-header">
+                        <span class="badge badge-<%= request.urgency === 'Critical' ? 'nonveg' : (request.urgency === 'Urgent' ? 'warning' : 'veg') %>">
+                            <%= request.urgency %>
+                        </span>
+                        <span class="status-badge status-<%= request.status.toLowerCase() %>">
+                            <%= request.status %>
+                        </span>
+                    </div>
+
+                    <div class="request-body">
+                        <h3 class="request-food"><%= request.foodNeeded %></h3>
+                        
+                        <div class="request-details">
+                            <div class="detail-item">
+                                <i class="fas fa-user"></i>
+                                <span><strong>Requested by:</strong> <%= request.receiverName %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-weight-hanging"></i>
+                                <span><%= request.quantity %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span><%= request.location %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-phone"></i>
+                                <span><%= request.contact %></span>
+                            </div>
+                            <div class="detail-item">
+                                <i class="fas fa-clock"></i>
+                                <span><%= new Date(request.createdAt).toLocaleDateString() %></span>
+                            </div>
+                            <% if (request.status === 'Fulfilled' && request.fulfilledBy) { %>
+                                <div class="detail-item fulfilled-by">
+                                    <i class="fas fa-heart"></i>
+                                    <span><strong>Fulfilled by:</strong> <%= request.fulfilledBy %></span>
+                                </div>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <% if (request.status === 'Open') { %>
+                        <div class="request-footer">
+                            <button class="btn btn-claim" onclick="openFulfillModal('<%= request._id %>')">
+                                <i class="fas fa-hand-holding-heart"></i> Fulfill Request
+                            </button>
+                        </div>
+                    <% } %>
+                </div>
+            <% }) %>
+        </div>
+    <% } %>
+</section>
+
+<!-- Fulfill Modal -->
+<div id="fulfillModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-hand-holding-heart"></i> Fulfill Request</h3>
+            <button class="close-btn" onclick="closeFulfillModal()">&times;</button>
+        </div>
+        <form id="fulfillForm" method="POST">
+            <div class="form-group">
+                <label for="fulfilledBy">
+                    <i class="fas fa-user"></i> Your Name
+                </label>
+                <input type="text" id="fulfilledBy" name="fulfilledBy" placeholder="Enter your name" required>
+            </div>
+            <button type="submit" class="btn btn-submit">
+                <i class="fas fa-check"></i> Confirm Fulfillment
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openFulfillModal(requestId) {
+        document.getElementById('fulfillForm').action = `/requests/fulfill/${requestId}`;
+        document.getElementById('fulfillModal').style.display = 'flex';
+    }
+
+    function closeFulfillModal() {
+        document.getElementById('fulfillModal').style.display = 'none';
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('fulfillModal');
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    function filterRequests() {
+        const statusFilter = document.getElementById('statusFilter').value;
+        const urgencyFilter = document.getElementById('urgencyFilter').value;
+        const cards = document.querySelectorAll('.request-card');
+        
+        cards.forEach(card => {
+            const status = card.getAttribute('data-status');
+            const urgency = card.getAttribute('data-urgency');
+            
+            const matchesStatus = !statusFilter || status === statusFilter;
+            const matchesUrgency = !urgencyFilter || urgency === urgencyFilter;
+            
+            if (matchesStatus && matchesUrgency) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+</script>
+
